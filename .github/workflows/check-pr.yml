@@ -1,0 +1,28 @@
+name: Verify Stratified on Lean 4.36
+on:
+  push:
+    branches: [test/constdf-15-436-dec14]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a892b6bf3237a7772f9ea0c42b725a411a52accc
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check the proof against master
+        run: |
+          test "$(git rev-parse HEAD^{tree})" = 18195eece7999878c947fd1416131e4d7a040cc0
+          git diff --check HEAD^2 HEAD
+          test "$(git diff --name-only HEAD^2 HEAD)" = Lean4Lean/Experimental/Stratified.lean
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the changed module and default targets
+        run: |
+          lake build Lean4Lean.Experimental.Stratified
+          lake build
+          git diff --exit-code
